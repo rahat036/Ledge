@@ -1,0 +1,56 @@
+<ui:PanelWindow x:Class="Ledge.UI.ClipboardPanel" x:ClassModifier="internal"
+                xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:ui="clr-namespace:Ledge.UI"
+                Title="Ledge clipboard">
+  <DockPanel Margin="20" Height="500" ui:Motion.Cascade="True">
+    <TextBox x:Name="Query" DockPanel.Dock="Top" Tag="Search what you copied" TextChanged="OnQuery" PreviewKeyDown="OnKey" AutomationProperties.Name="Search the clipboard" />
+    <ui:Row x:Name="Kinds" DockPanel.Dock="Top" Gap="6" Margin="0,10" />
+    <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+      <Button DockPanel.Dock="Right" Click="OnClear" Content="Clear" ToolTip="Forget everything that is not pinned" />
+      <TextBlock Text="Enter pastes · Ctrl+Enter copies · Ctrl+P pins · Delete removes" Style="{StaticResource QuietText}" VerticalAlignment="Center" />
+    </DockPanel>
+    <!-- With AI turned on -->
+    <StackPanel x:Name="Helper" DockPanel.Dock="Bottom" Margin="0,8,0,0" Visibility="Collapsed">
+      <ui:Row x:Name="Works" Gap="6">
+        <ui:Icon Kind="spark" Size="17" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" />
+        <Button Click="OnSummarise" Content="Summarise" Style="{StaticResource Soft}" Focusable="False" />
+        <Button x:Name="TranslateButton" Click="OnTranslate" Style="{StaticResource Soft}" Focusable="False" />
+        <Button Click="OnCorrect" Content="Correct" Style="{StaticResource Soft}" Focusable="False" ToolTip="Spelling and grammar" />
+      </ui:Row>
+      <Border x:Name="Written" Visibility="Collapsed" Background="{DynamicResource Back}" CornerRadius="16" BorderBrush="{DynamicResource Edge}" BorderThickness="1" Padding="14,12" Margin="0,8,0,0">
+        <StackPanel>
+          <ScrollViewer x:Name="WrittenScroll" MaxHeight="150" VerticalScrollBarVisibility="Auto" Focusable="False"><TextBlock x:Name="WrittenText" TextWrapping="Wrap" /></ScrollViewer>
+          <TextBlock x:Name="WrittenNote" Style="{StaticResource QuietText}" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0" />
+          <ui:Row Gap="6" Margin="0,8,0,0">
+            <Button x:Name="PasteWritten" Click="OnPasteWritten" Content="Paste" Style="{StaticResource Primary}" Focusable="False" />
+            <Button x:Name="CopyWritten" Click="OnCopyWritten" Content="Copy" Style="{StaticResource Soft}" Focusable="False" />
+            <Button Click="OnCloseWritten" Content="Close" Focusable="False" />
+          </ui:Row>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+    <Grid>
+      <TextBlock x:Name="Empty" Style="{StaticResource QuietText}" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+      <ListBox x:Name="List" PreviewMouseLeftButtonUp="OnClick" SelectionChanged="OnSelected" AutomationProperties.Name="What you copied">
+        <ListBox.ItemTemplate>
+          <DataTemplate>
+            <DockPanel>
+              <Border Width="32" Height="32" CornerRadius="10" Background="{Binding Swatch}" Margin="0,0,12,0" VerticalAlignment="Center">
+                <ui:Icon Kind="{Binding Symbol}" Size="16" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <Button DockPanel.Dock="Right" Click="OnPin" Padding="7" VerticalAlignment="Center" ToolTip="Pin" AutomationProperties.Name="Pin">
+                <ui:Icon Kind="pin" Size="15" Solid="{Binding Clip.Pinned}" Foreground="{Binding PinColor}" />
+              </Button>
+              <StackPanel VerticalAlignment="Center">
+                <Image Source="{Binding Picture}" MaxHeight="90" MaxWidth="260" HorizontalAlignment="Left" Margin="0,0,0,5" Visibility="{Binding Picture, Converter={StaticResource When}}" />
+                <TextBlock Text="{Binding Preview}" TextTrimming="CharacterEllipsis" TextWrapping="Wrap" MaxHeight="36" />
+                <TextBlock Text="{Binding Detail}" Style="{StaticResource QuietText}" FontSize="11" Margin="0,2,0,0" />
+              </StackPanel>
+            </DockPanel>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </Grid>
+  </DockPanel>
+</ui:PanelWindow>

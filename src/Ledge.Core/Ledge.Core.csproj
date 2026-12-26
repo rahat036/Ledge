@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Description>The parts of Ledge that do not need Windows: search, parsing, storage and keyboard rules.</Description>
+  </PropertyGroup>
+</Project>

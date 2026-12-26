@@ -1,0 +1,11 @@
+What Ledge changes on this computer
+
+- It is installed into Program Files and can be removed under Installed apps.
+- If you choose so, it starts with Windows, hides the Windows taskbar while it runs, and answers to Win, Win+V, Win+A and Alt+Tab. All of this can be turned off in its settings, and the taskbar comes back when Ledge ends.
+- It keeps a history of what you copy, encrypted on this computer. You can turn that off in its settings.
+
+What it sends
+
+- Nothing to its developer.
+- If you choose a place for the weather, that place goes to open-meteo.com.
+- If you turn on AI, which is off at first, files are downloaded from Microsoft, and Microsoft may be told that the AI engine was started. What you write is not sent.

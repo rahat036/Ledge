@@ -1,0 +1,139 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    environment: release
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+      # See CODE-SIGNING.md. Without either, the release is not signed.
+      SIGNER: ${{ vars.AZURE_SIGNING_ACCOUNT != '' && 'azure' || vars.SIGNPATH_ORGANIZATION_ID != '' && 'signpath' || 'none' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: The tag and the version agree
+        run: grep -q "<Version>${TAG#v}</Version>" Directory.Build.props
+      - run: dotnet test tests/Ledge.Core.Tests
+      - run: dotnet publish src/Ledge -c Release --self-contained true -o publish
+      - name: Get Inno Setup
+        run: |
+          curl -sSLo inno.zip https://api.nuget.org/v3-flatcontainer/tools.innosetup/7.1.1/tools.innosetup.7.1.1.nupkg
+          echo "116cc1548c861f2f9bb9aef9b3017ed834e49804b6435853a8b6ba2e8f76ba67  inno.zip" | sha256sum -c -
+          7z x -oinno inno.zip > /dev/null
+
+      # ---- the program and its uninstaller
+      - name: Lay out what is to be signed
+        if: env.SIGNER != 'none'
+        run: |
+          mkdir -p uninstaller program
+          # Stops on purpose once it has written the uninstaller.
+          MSYS_NO_PATHCONV=1 inno/tools/ISCC.exe /Qp /DSignedUninstaller /DAppVersion="${TAG#v}" 'installer\Ledge.iss' || true
+          mv publish/Ledge.exe publish/Ledge.dll publish/Ledge.Core.dll program/
+          # Signing tools go by the ending of a name.
+          for file in uninstaller/*.e32; do mv "$file" "program/$(basename "$file" .e32).uninstaller.exe"; done
+      - if: env.SIGNER == 'azure'
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - if: env.SIGNER == 'azure'
+        uses: azure/artifact-signing-action@v2
+        with:
+          endpoint: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.AZURE_SIGNING_PROFILE }}
+          files-folder: ${{ github.workspace }}\program
+          files-folder-filter: exe,dll
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+      - if: env.SIGNER == 'signpath'
+        id: program
+        uses: actions/upload-artifact@v4
+        with:
+          name: program-unsigned
+          path: program
+      - if: env.SIGNER == 'signpath'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY }}
+          artifact-configuration-slug: program
+          github-artifact-id: ${{ steps.program.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: program
+      - name: Put it back
+        if: env.SIGNER != 'none'
+        run: |
+          for file in program/*.uninstaller.exe; do mv "$file" "uninstaller/$(basename "$file" .uninstaller.exe).e32"; done
+          mv program/* publish/
+
+      # ---- the installer
+      - name: Build the installer
+        run: |
+          sign=(); [ "$SIGNER" = none ] || sign=(/DSignedUninstaller)
+          MSYS_NO_PATHCONV=1 inno/tools/ISCC.exe /Qp "${sign[@]}" /DAppVersion="${TAG#v}" 'installer\Ledge.iss'
+      - if: env.SIGNER == 'azure'
+        uses: azure/artifact-signing-action@v2
+        with:
+          endpoint: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.AZURE_SIGNING_PROFILE }}
+          files-folder: ${{ github.workspace }}\output
+          files-folder-filter: exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+      - if: env.SIGNER == 'signpath'
+        id: installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer-unsigned
+          path: output/LedgeSetup.exe
+      - if: env.SIGNER == 'signpath'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY }}
+          artifact-configuration-slug: installer
+          github-artifact-id: ${{ steps.installer.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: output
+
+      # ---- nothing is published that has not been scanned, installed, used and removed
+      - name: Try it on this Windows
+        shell: pwsh
+        run: tests/smoke.ps1 -Setup output/LedgeSetup.exe -Signed:($env:SIGNER -ne 'none')
+      - name: Pack
+        run: |
+          7z a Ledge.zip ./publish/*
+          mv output/LedgeSetup.exe .
+          sha256sum LedgeSetup.exe Ledge.zip > SHA256SUMS.txt
+      - name: Prove that these files were built here
+        if: ${{ !github.event.repository.private }}
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            LedgeSetup.exe
+            Ledge.zip
+      - name: Publish the release
+        run: gh release create "$TAG" LedgeSetup.exe Ledge.zip SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title "Ledge ${TAG#v}" --generate-notes

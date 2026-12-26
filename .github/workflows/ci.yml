@@ -1,0 +1,36 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test tests/Ledge.Core.Tests
+      - run: dotnet publish src/Ledge -c Release --self-contained true -o publish
+      - name: Get Inno Setup
+        shell: bash
+        run: |
+          curl -sSLo inno.zip https://api.nuget.org/v3-flatcontainer/tools.innosetup/7.1.1/tools.innosetup.7.1.1.nupkg
+          echo "116cc1548c861f2f9bb9aef9b3017ed834e49804b6435853a8b6ba2e8f76ba67  inno.zip" | sha256sum -c -
+          7z x -oinno inno.zip > /dev/null
+      - run: inno\tools\ISCC.exe /Qp installer\Ledge.iss
+        shell: cmd
+      - name: Try it on this Windows
+        shell: pwsh
+        run: tests/smoke.ps1 -Setup output/LedgeSetup.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ledge
+          path: |
+            publish
+            output/LedgeSetup.exe

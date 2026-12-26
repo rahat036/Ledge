@@ -1,0 +1,15 @@
+<Project>
+  <PropertyGroup>
+    <Version>0.10.1</Version>
+    <Authors>Rezwanur Rahman</Authors>
+    <Copyright>Copyright (c) 2026 Rezwanur Rahman</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <!-- Keeps the folders of whoever builds it out of the program and its log. -->
+    <PathMap>$(MSBuildThisFileDirectory)=/ledge/</PathMap>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Ledge.Core/Ledge.Core.csproj" />
+    <Project Path="src/Ledge/Ledge.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Ledge.Core.Tests/Ledge.Core.Tests.csproj" />
+  </Folder>
+</Solution>

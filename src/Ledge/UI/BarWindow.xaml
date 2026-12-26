@@ -1,0 +1,162 @@
+<ui:PlainWindow x:Class="Ledge.UI.BarWindow" x:ClassModifier="internal"
+                xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:ui="clr-namespace:Ledge.UI"
+                Title="Ledge" Topmost="True" ShowActivated="False">
+  <Window.Resources>
+    <!-- The bar never takes the keyboard, so nothing on it should look as if it had -->
+    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Focusable" Value="False" /><Setter Property="ui:Corner.Radius" Value="20" /><Setter Property="ToolTipService.Placement" Value="Top" /><Setter Property="ToolTipService.VerticalOffset" Value="-10" /></Style>
+  </Window.Resources>
+  <ui:Row x:Name="Islands" Gap="8" Margin="14" HorizontalAlignment="Center" ContextMenuOpening="OnBarMenu">
+    <ui:Row.ContextMenu><ui:BarMenu VerticalOffset="-22" /></ui:Row.ContextMenu>
+    <!-- Start and apps -->
+    <ui:Island x:Name="AppIsland" Flows="True" ui:Motion.Float="1">
+      <DockPanel Margin="4,0">
+        <Button x:Name="StartButton" Width="42" Height="40" Padding="0" Click="OnStart" ToolTip="Start and search" AutomationProperties.Name="Start and search">
+          <ui:Logo ui:Motion.Lift="1.2" Size="23" />
+        </Button>
+        <Rectangle Width="1" Height="20" Margin="5,0" Fill="{DynamicResource Line}" />
+        <ScrollViewer x:Name="AppScroll" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Focusable="False" PreviewMouseWheel="OnAppsWheel">
+          <ItemsControl ItemsSource="{Binding Apps}" VerticalAlignment="Center" Focusable="False">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Button Width="42" Height="40" Padding="0" Margin="0,0,1,0" ToolTip="{Binding Tip}" AutomationProperties.Name="{Binding Tip}"
+                      Click="OnApp" MouseDown="OnAppMouse" ContextMenuOpening="OnAppMenu">
+                <Button.ContextMenu><ui:BarMenu Placement="Top" /></Button.ContextMenu>
+                <Grid Width="42" Height="40">
+                  <Border x:Name="Active" CornerRadius="20" Background="{DynamicResource Raised}" Visibility="{Binding Active, Converter={StaticResource When}}" />
+                  <Grid ui:Motion.Dock="True">
+                  <TextBlock Text="{Binding Initial}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Quiet}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding Icon, Converter={StaticResource WhenNot}}" />
+                  <Image Source="{Binding Icon}" Width="24" Height="24" Margin="0,0,0,3" RenderOptions.BitmapScalingMode="HighQuality" />
+                  </Grid>
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,3">
+                    <Border x:Name="Mark" Width="5" Height="3" CornerRadius="1.5" Background="{DynamicResource Quiet}" Visibility="{Binding Running, Converter={StaticResource When}}" />
+                    <Border Width="5" Height="3" CornerRadius="1.5" Margin="3,0,0,0" Background="{DynamicResource Quiet}" Visibility="{Binding Several, Converter={StaticResource When}}" />
+                  </StackPanel>
+                </Grid>
+              </Button>
+              <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Active}" Value="True">
+                  <DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Mark" Storyboard.TargetProperty="Width" To="16" Duration="0:0:0.22" /></Storyboard></BeginStoryboard></DataTrigger.EnterActions>
+                  <DataTrigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Mark" Storyboard.TargetProperty="Width" To="5" Duration="0:0:0.22" /></Storyboard></BeginStoryboard></DataTrigger.ExitActions>
+                  <Setter TargetName="Mark" Property="Background" Value="{DynamicResource AccentGloss}" />
+                </DataTrigger>
+              </DataTemplate.Triggers>
+            </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </DockPanel>
+    </ui:Island>
+
+    <!-- Music -->
+    <ui:Island x:Name="MediaIsland" Flows="True" ui:Motion.Float="1" MouseWheel="OnVolumeWheel">
+      <Grid Margin="4">
+        <ui:Row Gap="1" Visibility="{Binding HasMedia, Converter={StaticResource WhenNot}}">
+          <Button Padding="11,0" Click="OnMedia" ToolTip="Player" AutomationProperties.Name="Player"><ui:Icon ui:Motion.Lift="1.2" Kind="note" Size="18" Foreground="{DynamicResource Quiet}" /></Button>
+          <Button Width="34" Padding="0" Click="OnPrevious" IsEnabled="{Binding CanPrevious}" ToolTip="Previous" AutomationProperties.Name="Previous"><ui:Icon ui:Motion.Lift="1.2" Kind="previous" Size="18" /></Button>
+          <Button Width="34" Padding="0" Click="OnPlay" ToolTip="Play or pause" AutomationProperties.Name="Play or pause"><ui:Icon ui:Motion.Lift="1.2" Kind="play" Size="19" /></Button>
+          <Button Width="34" Padding="0" Click="OnNext" IsEnabled="{Binding CanNext}" ToolTip="Next" AutomationProperties.Name="Next"><ui:Icon ui:Motion.Lift="1.2" Kind="next" Size="18" /></Button>
+        </ui:Row>
+        <ui:Row Gap="1" Visibility="{Binding HasMedia, Converter={StaticResource When}}">
+          <Button Padding="4,0,9,0" ui:Corner.Radius="20" Click="OnMedia" ToolTip="{Binding MediaTip}" AutomationProperties.Name="Open the player">
+            <ui:Row Gap="10">
+              <Grid Width="32" Height="32" VerticalAlignment="Center" ui:Motion.Lift="1.12">
+                <Border CornerRadius="9" Background="{DynamicResource Raised}" />
+                <ui:Icon Kind="note" Size="17" Foreground="{DynamicResource Quiet}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <Rectangle RadiusX="9" RadiusY="9" RenderOptions.BitmapScalingMode="HighQuality">
+                  <Rectangle.Fill><ImageBrush ImageSource="{Binding Media.Cover}" Stretch="UniformToFill" /></Rectangle.Fill>
+                </Rectangle>
+              </Grid>
+              <StackPanel x:Name="MediaWords" MaxWidth="150" VerticalAlignment="Center">
+                <TextBlock ui:Motion.Swap="True" Text="{Binding Media.Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" LineHeight="16" LineStackingStrategy="BlockLineHeight" />
+                <TextBlock ui:Motion.Swap="True" Text="{Binding Media.Artist}" FontSize="11" Foreground="{DynamicResource Quiet}" TextTrimming="CharacterEllipsis" LineHeight="14" LineStackingStrategy="BlockLineHeight" Visibility="{Binding Media.Artist, Converter={StaticResource When}}" />
+                <ProgressBar Value="{Binding MediaProgress, Mode=OneWay}" Height="2" Margin="0,3,0,0" Visibility="{Binding MediaLength, Converter={StaticResource When}}" />
+              </StackPanel>
+              <ui:Beat Playing="{Binding IsPlaying}" Width="17" Height="16" VerticalAlignment="Center" Visibility="{Binding IsPlaying, Converter={StaticResource When}}" />
+            </ui:Row>
+          </Button>
+          <Button Width="34" Padding="0" Click="OnPrevious" IsEnabled="{Binding CanPrevious}" ToolTip="Previous" AutomationProperties.Name="Previous"><ui:Icon ui:Motion.Lift="1.2" Kind="previous" Size="18" /></Button>
+          <Button Width="34" Height="34" Click="OnPlay" Style="{StaticResource RoundButton}" Focusable="False" ToolTipService.Placement="Top" ToolTipService.VerticalOffset="-10" VerticalAlignment="Center" ToolTip="Play or pause" AutomationProperties.Name="Play or pause"><ui:Icon ui:Motion.Lift="1.15" Kind="{Binding PlayButton}" Size="18" /></Button>
+          <Button Width="34" Padding="0" Click="OnNext" IsEnabled="{Binding CanNext}" ToolTip="Next" AutomationProperties.Name="Next"><ui:Icon ui:Motion.Lift="1.2" Kind="next" Size="18" /></Button>
+        </ui:Row>
+      </Grid>
+    </ui:Island>
+
+    <!-- Now -->
+    <ui:Island x:Name="NowIsland" Flows="True" ui:Motion.Float="0" Visibility="{Binding HasNow, Converter={StaticResource When}}">
+      <Grid x:Name="NowRoot">
+        <Border x:Name="NowFace" CornerRadius="24" />
+        <Button x:Name="NowButton" Focusable="False" ui:Corner.Radius="24" MaxWidth="310" Padding="0" Click="OnHome" MouseWheel="OnVolumeWheel" AutomationProperties.Name="Home panel">
+          <Grid Height="48">
+            <DockPanel x:Name="NowContent" Margin="20,0" VerticalAlignment="Center">
+              <ui:Icon ui:Motion.Lift="1.2" Kind="{Binding NowIcon}" Size="17" Margin="0,0,10,0" />
+              <TextBlock DockPanel.Dock="Right" Text="{Binding NowDetail}" MaxWidth="120" Margin="9,0,0,0" TextTrimming="CharacterEllipsis" Opacity="0.75" FontSize="12" VerticalAlignment="Center" Visibility="{Binding NowDetail, Converter={StaticResource When}}" />
+              <TextBlock Text="{Binding NowTitle}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+            </DockPanel>
+            <ProgressBar Value="{Binding NowProgress, Mode=OneWay}" Height="3" VerticalAlignment="Bottom" Margin="22,0,22,6" Background="Transparent" />
+          </Grid>
+          <Button.Style>
+            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding HasNotice}" Value="True"><Setter Property="Foreground" Value="{DynamicResource OnAccent}" /></DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </Button.Style>
+        </Button>
+      </Grid>
+    </ui:Island>
+
+    <!-- The computer -->
+      <ui:Island Flows="True" ui:Motion.Float="2" Visibility="{Binding ShowStats, Converter={StaticResource When}}">
+        <Button Padding="16,0" ui:Corner.Radius="24" Click="OnQuick" ToolTip="Processor and memory" AutomationProperties.Name="Processor and memory">
+          <ui:Row Gap="8">
+            <ui:Trend x:Name="Trend" Values="{Binding CpuTrend}" Width="44" Height="18" VerticalAlignment="Center" />
+            <ui:Icon x:Name="CpuIcon" Kind="cpu" Size="17" Foreground="{DynamicResource Quiet}" VerticalAlignment="Center" Visibility="Collapsed" />
+            <TextBlock Text="{Binding CpuText}" FontWeight="SemiBold" MinWidth="29" VerticalAlignment="Center" />
+            <ui:Ring Value="{Binding Memory}" Width="20" Height="20" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding MemoryText}" FontWeight="SemiBold" MinWidth="29" VerticalAlignment="Center" />
+            <ui:Row x:Name="Warmth" Gap="4" Visibility="{Binding HasTemperature, Converter={StaticResource When}}">
+              <ui:Icon Kind="temperature" Size="17" Foreground="{DynamicResource Quiet}" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding TemperatureText}" VerticalAlignment="Center" />
+            </ui:Row>
+          </ui:Row>
+        </Button>
+      </ui:Island>
+      <ui:Island Flows="True" ui:Motion.Float="3">
+        <ui:Row Gap="0" Margin="4">
+          <Button x:Name="PeekButton" Width="34" Padding="0" Click="OnPeek" ToolTip="{Binding PeekTip}" AutomationProperties.Name="{Binding PeekTip}">
+            <ui:Icon ui:Motion.Lift="1.2" Kind="{Binding PeekIcon}" Size="16" />
+          </Button>
+          <Button Padding="9,0" Click="OnHome" Visibility="{Binding HasWeather, Converter={StaticResource When}}" ToolTip="{Binding WeatherTip}" AutomationProperties.Name="{Binding WeatherTip}">
+            <ui:Row Gap="7">
+              <ui:SkyIcon ui:Motion.Lift="1.25" Kind="{Binding WeatherIcon}" Size="23" VerticalAlignment="Center" />
+              <TextBlock ui:Motion.Swap="True" Text="{Binding WeatherText}" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </ui:Row>
+          </Button>
+          <Button Padding="9,0" Click="OnClipboard" ToolTip="Clipboard" AutomationProperties.Name="Clipboard">
+            <ui:Icon ui:Motion.Lift="1.2" Kind="clipboard" Size="17" />
+          </Button>
+          <Button Padding="9,0" Click="OnQuick" MouseWheel="OnVolumeWheel" ToolTip="Quick settings. Turn the wheel for the volume." AutomationProperties.Name="Quick settings">
+            <ui:Row Gap="9">
+              <ui:Icon ui:Motion.Lift="1.15" Kind="{Binding VolumeIcon}" Size="18" VerticalAlignment="Center" />
+              <ui:Row Gap="5" Visibility="{Binding HasBattery, Converter={StaticResource When}}">
+                <ui:Icon Kind="{Binding BatteryIcon}" Size="18" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding BatteryText}" VerticalAlignment="Center" />
+              </ui:Row>
+              <ui:Icon ui:Motion.Lift="1.2" Kind="settings" Size="18" VerticalAlignment="Center" />
+            </ui:Row>
+          </Button>
+          <Button Padding="10,0" Click="OnHome" AutomationProperties.Name="Calendar">
+            <ui:Row Gap="8">
+              <TextBlock x:Name="Day" Text="{Binding Date}" Foreground="{DynamicResource Quiet}" VerticalAlignment="Center" />
+              <TextBlock ui:Motion.Swap="True" Text="{Binding Time}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </ui:Row>
+          </Button>
+        </ui:Row>
+      </ui:Island>
+  </ui:Row>
+</ui:PlainWindow>

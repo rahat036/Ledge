@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.22621.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.22000.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>Ledge</AssemblyName>
+    <RootNamespace>Ledge</RootNamespace>
+    <StartupObject>Ledge.Program</StartupObject>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets/ledge.ico</ApplicationIcon>
+    <Description>A desktop shell for Windows 11</Description>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <!-- Plain files, neither packed nor compressed, so anyone and any virus scanner can look inside. Needs the .NET 10 Desktop Runtime. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Ledge.Core/Ledge.Core.csproj" />
+    <PackageReference Include="System.Data.OleDb" Version="10.0.0" />
+    <PackageReference Include="System.Management" Version="10.0.0" />
+    <!-- Only to compile against. The files come when somebody turns AI on, so Ledge does not grow. See Ai/AiFiles.cs. -->
+    <PackageReference Include="Microsoft.AI.Foundry.Local" Version="2.5.0" IncludeAssets="compile" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.AI.Foundry.Local.Runtime" Version="2.5.0" ExcludeAssets="all" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" ExcludeAssets="all" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntimeGenAI.Foundry" Version="0.20.0" ExcludeAssets="all" PrivateAssets="all" />
+    <Using Include="System.IO" />
+    <Using Include="System.Net.Http" />
+  </ItemGroup>
+  <!-- Parts of .NET that only a debugger uses. -->
+  <Target Name="LeaveOutDebuggerParts" AfterTargets="ResolveRuntimePackAssets">
+    <ItemGroup>
+      <DebuggerPart Include="@(RuntimePackAsset)" Condition="'%(Filename)' == 'mscordbi' Or '%(Filename)' == 'createdump' Or $([System.String]::Copy('%(Filename)').StartsWith('mscordaccore')) Or '%(Filename)' == 'Microsoft.DiaSymReader.Native.amd64'" />
+      <RuntimePackAsset Remove="@(DebuggerPart)" />
+      <ReferenceCopyLocalPaths Remove="@(DebuggerPart)" />
+    </ItemGroup>
+    <Message Importance="high" Text="Left out: @(DebuggerPart->'%(Filename)')" />
+  </Target>
+</Project>
