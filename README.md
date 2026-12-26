@@ -4,7 +4,7 @@
 
 A desktop shell for Windows 11: a bar of floating glass islands, and panels that open from it. Written in C# with WPF on .NET 10.
 
-![The bar with the home panel open](docs/home.png)
+![The bar with the home panel open](docs/Home_Rezwanur.png)
 
 > **State: 0.9.** Ledge runs on Windows 11, but has not been tried on many different computers yet. On its first start it changes nothing
 > about Windows and asks how you want to use it. If something goes wrong, `Ledge.exe --restore` brings the taskbar back.
